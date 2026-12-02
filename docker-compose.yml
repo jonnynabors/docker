@@ -136,7 +136,6 @@ services:
     volumes:
       - ./media-stack/radarr:/config
       - ${MEDIA_ROOT:-/mnt/storage}:/media
-      - ${MEDIA_ROOT:-/mnt/storage}/downloads:/downloads
 
   sonarr:
     <<: *via-gluetun
@@ -149,7 +148,6 @@ services:
     volumes:
       - ./media-stack/sonarr:/config
       - ${MEDIA_ROOT:-/mnt/storage}:/media
-      - ${MEDIA_ROOT:-/mnt/storage}/downloads:/downloads
 
   jellyfin:
     <<: *via-gluetun
