@@ -68,7 +68,7 @@ services:
   # --- VPN gateway: everything below with network_mode service:gluetun goes through Mullvad ---
   gluetun:
     <<: *common
-    image: qmcgaw/gluetun:latest@sha256:3c43ec327d7ab2b5f1dc798b92a7640de9a1e1b74a81c9a5143adb383c03d28b
+    image: qmcgaw/gluetun:latest@sha256:63bcecbd48be2db742440f366231b5fe72e657fcbde02c7285e606e51c147cff
     container_name: gluetun
     cap_add:
       - NET_ADMIN
