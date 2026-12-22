@@ -18,6 +18,7 @@ flowchart LR
         webui[Open WebUI :8080]
         ollama[Ollama :11434<br/>GPU]
         tunarr[Tunarr :8000<br/>NVENC]
+        romm[RomM :8080<br/>+ MariaDB]
         backup[restic backup<br/>nightly cron]
 
         subgraph vpn[gluetun network namespace]
@@ -40,6 +41,7 @@ flowchart LR
     caddy --> webui
     webui --> ollama
     caddy --> tunarr
+    caddy --> romm
     jellyfin -- Live TV M3U/XMLTV --> tunarr
     tunarr -- media source --> jellyfin
     prowlarr -- Cloudflare proxy --> flaresolverr
@@ -64,6 +66,7 @@ flowchart LR
 | Vaultwarden | `vault.rackcellar.com`            | no         |
 | Open WebUI  | `ai.rackcellar.com`               | no         |
 | Tunarr      | `tv.rackcellar.com`               | no         |
+| RomM        | `romm.rackcellar.com`             | no         |
 
 Services behind the VPN use `network_mode: service:gluetun`, so their ports are published on `gluetun`. They restart with it (`depends_on` with `restart: true`).
 
@@ -89,6 +92,35 @@ Ollama runs the model on the GPU and Open WebUI is the chat UI at `ai.rackcellar
 
 `open-webui` is capped at 2GB RAM and Ollama unloads the model after 5 idle minutes so Jellyfin and Tunarr can use the GPU.
 
+### RomM (ROM library and handheld sync)
+
+RomM manages the ROM library at `romm.rackcellar.com` and syncs games and saves to a Retroid Pocket through Argosy, RomM's Android client. Argosy talks to RomM directly over HTTPS, so away from home it works through Tailscale (the same subnet route and split DNS as Vaultwarden); nothing is exposed to the internet.
+
+The library lives in `${MEDIA_ROOT}/romm` (default `/mnt/storage/romm`) and uses RomM's default layout: `roms/<platform>/<game>` and `bios/<platform>/`. Platform folder names follow RomM's slugs (`gba`, `snes`, `psx`, ...). Saves and states are in `romm/assets` and config in `romm/config`; both, plus a nightly MariaDB dump, are in the offsite backup. The ROMs themselves are not backed up.
+
+1. Add a Pi-hole local DNS record: `romm.rackcellar.com` -> host LAN IP.
+2. Generate the secrets and fill in the `ROMM_*` variables in `.env`:
+
+   ```sh
+   openssl rand -hex 32   # ROMM_AUTH_SECRET_KEY
+   openssl rand -base64 24   # ROMM_DB_PASSWORD and ROMM_DB_ROOT_PASSWORD
+   ```
+
+   For cover art and metadata, add an [IGDB](https://api-docs.igdb.com/#account-creation) client id and secret (free Twitch developer account); ScreenScraper, SteamGridDB and RetroAchievements keys are optional. Hasheous needs no key.
+3. Create the folders and start it:
+
+   ```sh
+   mkdir -p romm/assets romm/config romm/resources romm/redis-data "${MEDIA_ROOT:-/mnt/storage}/romm/roms" "${MEDIA_ROOT:-/mnt/storage}/romm/bios"
+   docker compose up -d --build caddy romm romm-db
+   docker compose exec romm id
+   ```
+
+   If the `uid` is not your user, `sudo chown -R <uid>:<gid> romm/assets romm/config romm/resources romm/redis-data` so uploads and saves can be written.
+4. Open `https://romm.rackcellar.com`, create the admin account in the setup wizard, then put ROMs in `roms/<platform>/` and run a scan.
+5. On the Retroid Pocket: install [Tailscale](https://tailscale.com/download/android) and the latest Argosy APK from its [releases page](https://github.com/rommapp/argosy-launcher/releases/latest), install your emulators (RetroArch and standalone emulators are auto-detected), then follow Argosy's setup wizard and sign in to `https://romm.rackcellar.com`. Argosy syncs saves both ways and warns on conflicts.
+
+`romm` is capped at 1GB RAM and `romm-db` at 512MB.
+
 ## Setup
 
 Requires Docker Compose 2.17 or newer.
@@ -105,6 +137,7 @@ Requires Docker Compose 2.17 or newer.
    | `WIREGUARD_ADDRESSES`   | yes      | Mullvad WireGuard address                                                   |
    | `PIHOLE_PASSWORD`       | yes      | Pi-hole web UI password                                                     |
    | `MEDIA_ROOT`            | no       | Media library root, default `/mnt/storage` (needs a `downloads/` subfolder) |
+   | `ROMM_AUTH_SECRET_KEY`, `ROMM_DB_PASSWORD`, `ROMM_DB_ROOT_PASSWORD` | yes | RomM secrets (see RomM above) |
 
 2. Start everything from the repo root:
 
@@ -137,7 +170,7 @@ Backups: `vaultwarden-backup` writes a consistent `db-YYYY-MM-DD.sqlite3` snapsh
 
 ## Offsite backup
 
-`scripts/backup.sh` backs up configs (not media) to Cloudflare R2 with restic: `.env`, `media-stack/` (minus caches, logs, app `Backups`, `MediaCover`, the Tunarr search index, Jellyfin metadata), Pi-hole `pihole.toml`, `gravity.db` and `etc-dnsmasq.d`, Vaultwarden data, and the daily Vaultwarden snapshots. It briefly stops the apps with live SQLite databases (Pi-hole keeps running), keeps 7 daily, 4 weekly and 6 monthly snapshots, and creates the repository on first run.
+`scripts/backup.sh` backs up configs (not media) to Cloudflare R2 with restic: `.env`, `media-stack/` (minus caches, logs, app `Backups`, `MediaCover`, the Tunarr search index, Jellyfin metadata), Pi-hole `pihole.toml`, `gravity.db` and `etc-dnsmasq.d`, Vaultwarden data, the daily Vaultwarden snapshots, Open WebUI data, and RomM saves, config and a MariaDB dump (taken live, RomM keeps running). It briefly stops the apps with live SQLite databases (Pi-hole keeps running), keeps 7 daily, 4 weekly and 6 monthly snapshots, and creates the repository on first run.
 
 1. Fill in the `R2_*` and `RESTIC_*` variables in `.env`. Keep `RESTIC_PASSWORD` somewhere off this machine; without it nothing can be restored.
 2. Run it once by hand: `./scripts/backup.sh`.

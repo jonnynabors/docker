@@ -32,6 +32,13 @@ restic() {
 
 restic snapshots >/dev/null 2>&1 || restic init
 
+# Consistent InnoDB dump without stopping RomM; the raw data dir is not backed up.
+mkdir -p romm/db-dump
+if docker compose ps --status running --services | grep -qx romm-db; then
+  docker compose exec -T romm-db sh -c 'exec mariadb-dump --single-transaction -uroot -p"$MARIADB_ROOT_PASSWORD" romm' > romm/db-dump/romm.sql.tmp
+  mv romm/db-dump/romm.sql.tmp romm/db-dump/romm.sql
+fi
+
 docker compose stop "${STOP[@]}"
 trap 'docker compose start "${STOP[@]}"' EXIT
 
@@ -55,6 +62,9 @@ restic backup \
   /src/pihole/etc-dnsmasq.d \
   /src/vaultwarden/data \
   /src/open-webui \
+  /src/romm/assets \
+  /src/romm/config \
+  /src/romm/db-dump \
   /vw-backups
 
 restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune

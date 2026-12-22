@@ -60,6 +60,11 @@
 		reverse_proxy open-webui:8080
 	}
 
+	@romm host romm.rackcellar.com
+	handle @romm {
+		reverse_proxy romm:8080
+	}
+
 	handle {
 		abort
 	}

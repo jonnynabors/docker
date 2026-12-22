@@ -306,3 +306,58 @@ services:
       ENABLE_SIGNUP: ${OPENWEBUI_SIGNUPS_ALLOWED:-false}
     volumes:
       - ./open-webui:/app/backend/data
+
+  # Served at romm.rackcellar.com via Caddy. Saves and states live in ./romm/assets (backed up).
+  # Scans use the bundled Valkey; library layout is roms/<platform>/ and bios/<platform>/.
+  romm:
+    <<: *common
+    image: rommapp/romm:5.5.2
+    container_name: romm
+    depends_on:
+      romm-db:
+        condition: service_healthy
+        restart: true
+    mem_limit: 1g
+    environment:
+      TZ: America/Chicago
+      ROMM_BASE_URL: https://romm.rackcellar.com
+      ROMM_SESSION_SECURE_COOKIE: "true"
+      DB_HOST: romm-db
+      DB_NAME: romm
+      DB_USER: romm
+      DB_PASSWD: ${ROMM_DB_PASSWORD:?set in .env}
+      ROMM_AUTH_SECRET_KEY: ${ROMM_AUTH_SECRET_KEY:?set in .env}
+      HASHEOUS_API_ENABLED: "true"
+      IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
+      IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
+      SCREENSCRAPER_USER: ${SCREENSCRAPER_USER:-}
+      SCREENSCRAPER_PASSWORD: ${SCREENSCRAPER_PASSWORD:-}
+      RETROACHIEVEMENTS_API_KEY: ${RETROACHIEVEMENTS_API_KEY:-}
+      STEAMGRIDDB_API_KEY: ${STEAMGRIDDB_API_KEY:-}
+    volumes:
+      - ${MEDIA_ROOT:-/mnt/storage}/romm:/romm/library
+      - ./romm/assets:/romm/assets
+      - ./romm/config:/romm/config
+      - ./romm/resources:/romm/resources
+      - ./romm/redis-data:/redis-data
+
+  romm-db:
+    <<: *common
+    image: mariadb:11.8.10
+    container_name: romm-db
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 30s
+      start_interval: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    environment:
+      TZ: America/Chicago
+      MARIADB_ROOT_PASSWORD: ${ROMM_DB_ROOT_PASSWORD:?set in .env}
+      MARIADB_DATABASE: romm
+      MARIADB_USER: romm
+      MARIADB_PASSWORD: ${ROMM_DB_PASSWORD:?set in .env}
+    volumes:
+      - ./romm/db:/var/lib/mysql
+    mem_limit: 512m

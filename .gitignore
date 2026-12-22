@@ -10,6 +10,7 @@ caddy/caddy_config/
 vaultwarden/
 ollama/
 open-webui/
+romm/
 
 # Generated BG2 notes for Open WebUI
 knowledge/
