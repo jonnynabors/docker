@@ -89,6 +89,8 @@ services:
       WIREGUARD_ADDRESSES: ${WIREGUARD_ADDRESSES:?set in .env}
       SERVER_COUNTRIES: USA
       SERVER_CITIES: Dallas TX
+      # DataPacket nodes; Cloudflare challenges 1337x from the Tzulo range (us-dal-wg-701 to 708).
+      SERVER_HOSTNAMES: us-dal-wg-401,us-dal-wg-402,us-dal-wg-403
       DNS_ADDRESS: 127.0.0.11
       FIREWALL_OUTBOUND_SUBNETS: 172.16.0.0/12,192.168.68.0/24
       BLOCK_MALICIOUS: "off"
