@@ -55,11 +55,6 @@
 		reverse_proxy vaultwarden:80
 	}
 
-	@ai host ai.rackcellar.com
-	handle @ai {
-		reverse_proxy open-webui:8080
-	}
-
 	@romm host romm.rackcellar.com
 	handle @romm {
 		reverse_proxy romm:8080

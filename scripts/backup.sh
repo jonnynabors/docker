@@ -17,7 +17,7 @@ ROOT="$PWD"
 RESTIC_VERSION="0.20.0"
 VW_BACKUPS="${VAULTWARDEN_BACKUP_DIR:-$ROOT/vaultwarden/backups}"
 # Apps with live SQLite databases; stopped briefly for a consistent copy. Pi-hole stays up (DNS).
-STOP=(sonarr radarr prowlarr bazarr seerr jellyfin qbittorrent tunarr open-webui)
+STOP=(sonarr radarr prowlarr bazarr seerr jellyfin qbittorrent tunarr)
 
 restic() {
   docker run --rm \
@@ -61,7 +61,6 @@ restic backup \
   /src/pihole/etc-pihole/gravity.db \
   /src/pihole/etc-dnsmasq.d \
   /src/vaultwarden/data \
-  /src/open-webui \
   /src/romm/assets \
   /src/romm/config \
   /src/romm/db-dump \

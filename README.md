@@ -15,8 +15,6 @@ flowchart LR
         caddy[Caddy<br/>:80 / :443]
         seerr[Seerr :5055]
         vault[Vaultwarden :80]
-        webui[Open WebUI :8080]
-        ollama[Ollama :11434<br/>GPU]
         tunarr[Tunarr :8000<br/>NVENC]
         romm[RomM :8080<br/>+ MariaDB]
         backup[restic backup<br/>nightly cron]
@@ -38,8 +36,6 @@ flowchart LR
     caddy --> pihole
     caddy --> seerr
     caddy --> vault
-    caddy --> webui
-    webui --> ollama
     caddy --> tunarr
     caddy --> romm
     jellyfin -- Live TV M3U/XMLTV --> tunarr
@@ -64,7 +60,6 @@ flowchart LR
 | FlareSolverr | internal only (`localhost:8191`) | yes        |
 | Seerr       | `seerr.rackcellar.com`            | no         |
 | Vaultwarden | `vault.rackcellar.com`            | no         |
-| Open WebUI  | `ai.rackcellar.com`               | no         |
 | Tunarr      | `tv.rackcellar.com`               | no         |
 | RomM        | `romm.rackcellar.com`             | no         |
 
@@ -74,29 +69,11 @@ Services behind the VPN use `network_mode: service:gluetun`, so their ports are 
 
 Runs outside the VPN with NVENC on the GPU (shared with Jellyfin transcodes). Config lives in `media-stack/tunarr` (included in the backup, minus the regenerable search index). In Jellyfin, add a Live TV tuner (M3U) and a guide provider (XMLTV) from Tunarr at `http://tunarr:8000`. Add a Pi-hole record for `tv.rackcellar.com`.
 
-### Local LLM (Open WebUI + Ollama)
-
-Ollama runs the model on the GPU and Open WebUI is the chat UI at `ai.rackcellar.com`. Chat history, assistants and knowledge bases live in `open-webui/` (included in the backup); downloaded models live in `ollama/` (not backed up).
-
-1. Add a Pi-hole local DNS record: `ai.rackcellar.com` -> host LAN IP.
-2. Start it: `docker compose up -d ollama open-webui`.
-3. Pull a chat model and the embedding model (8GB VRAM fits a 7B to 8B model):
-
-   ```sh
-   docker compose exec ollama ollama pull llama3.1:8b
-   docker compose exec ollama ollama pull nomic-embed-text
-   ```
-
-4. Set `OPENWEBUI_SIGNUPS_ALLOWED=true` in `.env`, recreate `open-webui`, create your account, then remove it and recreate again.
-5. In Open WebUI: Workspace > Knowledge to upload guides and notes, then Workspace > Models to create an assistant with a system prompt and the knowledge attached.
-
-`open-webui` is capped at 2GB RAM and Ollama unloads the model after 5 idle minutes so Jellyfin and Tunarr can use the GPU.
-
 ### RomM (ROM library and handheld sync)
 
 RomM manages the ROM library at `romm.rackcellar.com` and syncs games and saves to a Retroid Pocket through Argosy, RomM's Android client. Argosy talks to RomM directly over HTTPS, so away from home it works through Tailscale (the same subnet route and split DNS as Vaultwarden); nothing is exposed to the internet.
 
-The library lives in `${MEDIA_ROOT}/romm` (default `/mnt/storage/romm`) and uses RomM's default layout: `roms/<platform>/<game>` and `bios/<platform>/`. Platform folder names follow RomM's slugs (`gba`, `snes`, `psx`, ...). Saves and states are in `romm/assets` and config in `romm/config`; both, plus a nightly MariaDB dump, are in the offsite backup. The ROMs themselves are not backed up.
+The library lives in `ROMM_ROOT` (default `${MEDIA_ROOT}/romm`, so `/mnt/storage/romm`) and uses RomM's default layout: `roms/<platform>/<game>` and `bios/<platform>/`. Platform folder names follow RomM's slugs (`gba`, `snes`, `psx`, ...). Saves and states are in `romm/assets` and config in `romm/config`; both, plus a nightly MariaDB dump, are in the offsite backup. The ROMs themselves are not backed up.
 
 1. Add a Pi-hole local DNS record: `romm.rackcellar.com` -> host LAN IP.
 2. Generate the secrets and fill in the `ROMM_*` variables in `.env`:
@@ -110,7 +87,7 @@ The library lives in `${MEDIA_ROOT}/romm` (default `/mnt/storage/romm`) and uses
 3. Create the folders and start it:
 
    ```sh
-   mkdir -p romm/assets romm/config romm/resources romm/redis-data "${MEDIA_ROOT:-/mnt/storage}/romm/roms" "${MEDIA_ROOT:-/mnt/storage}/romm/bios"
+   mkdir -p romm/assets romm/config romm/resources romm/redis-data "${ROMM_ROOT:-${MEDIA_ROOT:-/mnt/storage}/romm}"/{roms,bios}
    docker compose up -d --build caddy romm romm-db
    docker compose exec romm id
    ```
@@ -170,7 +147,7 @@ Backups: `vaultwarden-backup` writes a consistent `db-YYYY-MM-DD.sqlite3` snapsh
 
 ## Offsite backup
 
-`scripts/backup.sh` backs up configs (not media) to Cloudflare R2 with restic: `.env`, `media-stack/` (minus caches, logs, app `Backups`, `MediaCover`, the Tunarr search index, Jellyfin metadata), Pi-hole `pihole.toml`, `gravity.db` and `etc-dnsmasq.d`, Vaultwarden data, the daily Vaultwarden snapshots, Open WebUI data, and RomM saves, config and a MariaDB dump (taken live, RomM keeps running). It briefly stops the apps with live SQLite databases (Pi-hole keeps running), keeps 7 daily, 4 weekly and 6 monthly snapshots, and creates the repository on first run.
+`scripts/backup.sh` backs up configs (not media) to Cloudflare R2 with restic: `.env`, `media-stack/` (minus caches, logs, app `Backups`, `MediaCover`, the Tunarr search index, Jellyfin metadata), Pi-hole `pihole.toml`, `gravity.db` and `etc-dnsmasq.d`, Vaultwarden data, the daily Vaultwarden snapshots, and RomM saves, config and a MariaDB dump (taken live, RomM keeps running). It briefly stops the apps with live SQLite databases (Pi-hole keeps running), keeps 7 daily, 4 weekly and 6 monthly snapshots, and creates the repository on first run.
 
 1. Fill in the `R2_*` and `RESTIC_*` variables in `.env`. Keep `RESTIC_PASSWORD` somewhere off this machine; without it nothing can be restored.
 2. Run it once by hand: `./scripts/backup.sh`.

@@ -95,8 +95,7 @@ Only after Phase 4 is verified and the stack has run cleanly for a week.
 
 ## Phase 10: Resource tuning and monitoring
 
-- [ ] With 16 GB RAM, review the memory limits in `docker-compose.yml` against `docker stats` (current limits: qbittorrent 1g, sonarr 768m, radarr 768m, jellyfin 2g, ollama 3g, open-webui 2g).
-- [ ] Reconsider whether Ollama stays given Immich ML and Frigate load.
+- [ ] With 16 GB RAM, review the memory limits in `docker-compose.yml` against `docker stats` (current limits: qbittorrent 1g, sonarr 768m, radarr 768m, jellyfin 2g, romm 1g, romm-db 512m).
 - [ ] Add Uptime Kuma and ntfy (see `future-improvements.md`), including a heartbeat from `scripts/backup.sh`.
 - [ ] Add disk-usage alerts for `/`, `/mnt/data` and `/mnt/cctv`.
 
