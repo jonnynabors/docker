@@ -60,7 +60,7 @@
 		reverse_proxy romm:8080
 	}
 
-	@romarr host rommarr.rackcellar.com
+	@romarr host romarr.rackcellar.com
 	handle @romarr {
 		reverse_proxy romarr:6868
 	}
