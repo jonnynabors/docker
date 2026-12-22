@@ -32,7 +32,7 @@ services:
   # --- DNS + reverse proxy ---
   pihole:
     <<: *common
-    image: pihole/pihole:2026.11.0
+    image: pihole/pihole:2026.12.0
     container_name: pihole
     ports:
       - "53:53/tcp"
@@ -95,7 +95,7 @@ services:
 
   qbittorrent:
     <<: *via-gluetun
-    image: lscr.io/linuxserver/qbittorrent:5.3.0
+    image: lscr.io/linuxserver/qbittorrent:5.3.1
     container_name: qbittorrent
     healthcheck:
       <<: *healthcheck
@@ -179,7 +179,7 @@ services:
 
   bazarr:
     <<: *via-gluetun
-    image: lscr.io/linuxserver/bazarr:1.6.2
+    image: lscr.io/linuxserver/bazarr:1.6.3
     container_name: bazarr
     healthcheck:
       <<: *healthcheck
@@ -207,7 +207,7 @@ services:
   # Served at tv.rackcellar.com via Caddy; Jellyfin uses http://tunarr:8000.
   tunarr:
     <<: *common
-    image: chrisbenincasa/tunarr:2026.10.3
+    image: chrisbenincasa/tunarr:2026.12.1
     container_name: tunarr
     environment:
       TZ: America/Chicago
@@ -228,7 +228,7 @@ services:
 
   vaultwarden:
     <<: *common
-    image: vaultwarden/server:1.37.5
+    image: vaultwarden/server:1.38.0
     container_name: vaultwarden
     environment:
       TZ: America/Chicago
@@ -241,7 +241,7 @@ services:
   # Daily consistent SQLite snapshot, 30 days retained. Needs rw on /data for WAL.
   vaultwarden-backup:
     <<: *common
-    image: alpine:3.24
+    image: alpine:3.25
     container_name: vaultwarden-backup
     depends_on:
       - vaultwarden
@@ -263,7 +263,7 @@ services:
   # Pull models with: docker compose exec ollama ollama pull <model>
   ollama:
     <<: *common
-    image: ollama/ollama:0.40.17
+    image: ollama/ollama:0.40.25
     container_name: ollama
     healthcheck:
       <<: *healthcheck
@@ -289,7 +289,7 @@ services:
   # Served at ai.rackcellar.com via Caddy. Chat history, assistants and knowledge live in ./open-webui.
   open-webui:
     <<: *common
-    image: ghcr.io/open-webui/open-webui:v0.13.4
+    image: ghcr.io/open-webui/open-webui:v0.14.3
     container_name: open-webui
     depends_on:
       ollama:
