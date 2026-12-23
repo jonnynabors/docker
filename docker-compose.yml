@@ -282,6 +282,10 @@ services:
       DB_PASSWD: ${ROMM_DB_PASSWORD:?set in .env}
       ROMM_AUTH_SECRET_KEY: ${ROMM_AUTH_SECRET_KEY:?set in .env}
       STREAMING_BROKER_SECRET: ${STREAMING_BROKER_SECRET:?set in .env}
+      # Keep only the newest 3 of each; older saves and states are pruned.
+      SNAPSHOT_RETENTION: "3"
+      MAX_SAVES_PER_SLOT: "3"
+      STREAMING_STATE_HISTORY_LIMIT: "3"
       HASHEOUS_API_ENABLED: "true"
       IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
       IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
