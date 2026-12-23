@@ -313,22 +313,3 @@ services:
     volumes:
       - ./romm/db:/var/lib/mysql
     mem_limit: 512m
-
-  romarr:
-    <<: *common
-    image: ghcr.io/blizzhacker/romarr:latest
-    container_name: romarr
-    ports:
-      - "6868:6868"
-    healthcheck:
-      <<: *healthcheck
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:6868/"]
-    environment:
-      <<: *lsio-env
-      UMASK: "002"
-      LIBRARY_KIND: romm
-      LIBRARY_PATH: /roms
-    volumes:
-      - ./media-stack/romarr:/config
-      - ${ROMM_ROOT}/roms:/roms
-      - ${MEDIA_ROOT:-/mnt/storage}/downloads:/downloads
