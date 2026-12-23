@@ -51,6 +51,7 @@ services:
     build: ./caddy
     image: homelab/caddy-cloudflare:2.11.7
     container_name: caddy
+    networks: [default, streaming]
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:2019/config/"]
@@ -265,6 +266,7 @@ services:
     <<: *common
     image: rommapp/romm:5.5.2
     container_name: romm
+    networks: [default, streaming]
     depends_on:
       romm-db:
         condition: service_healthy
@@ -279,6 +281,7 @@ services:
       DB_USER: romm
       DB_PASSWD: ${ROMM_DB_PASSWORD:?set in .env}
       ROMM_AUTH_SECRET_KEY: ${ROMM_AUTH_SECRET_KEY:?set in .env}
+      STREAMING_BROKER_SECRET: ${STREAMING_BROKER_SECRET:?set in .env}
       HASHEOUS_API_ENABLED: "true"
       IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
       IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
@@ -313,3 +316,31 @@ services:
     volumes:
       - ./romm/db:/var/lib/mysql
     mem_limit: 512m
+
+  # PS2 streaming for RomM. Its desktop includes a shell, so it publishes no ports and only Caddy and RomM reach it.
+  webstation:
+    <<: *common
+    image: ghcr.io/romm-streaming/romm-webstation:v0.18.0
+    container_name: webstation
+    networks: [streaming]
+    environment:
+      <<: *lsio-env
+      SUBFOLDER: /streaming/
+      BROKER_SECRET: ${STREAMING_BROKER_SECRET:?set in .env}
+    volumes:
+      - ./media-stack/webstation:/config
+      - ${ROMM_ROOT:-${MEDIA_ROOT:-/mnt/storage}/romm}:/romm/library:ro
+    devices:
+      - /dev/nvidia-modeset:/dev/nvidia-modeset
+    shm_size: 1gb
+    mem_limit: 6g
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [compute, video, graphics, utility]
+
+networks:
+  streaming:

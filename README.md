@@ -98,6 +98,30 @@ The library lives in `ROMM_ROOT` (default `${MEDIA_ROOT}/romm`, so `/mnt/storage
 
 `romm` is capped at 1GB RAM and `romm-db` at 512MB.
 
+### PS2 streaming (webstation)
+
+`webstation` runs PCSX2 on the GPU and RomM streams it in the browser from `romm.rackcellar.com/streaming/`. Its desktop includes a shell, so keep it on the LAN or Tailscale only. It is capped at 6GB RAM.
+
+1. Set `STREAMING_BROKER_SECRET` in `.env`.
+2. Add to `romm/config/config.yml`, then restart `romm`:
+
+   ```yaml
+   streaming:
+     enabled: true
+     containers:
+       - protocol: webstation
+         host: /streaming
+         broker_host: http://webstation:3000
+         subfolder: /streaming
+         label: Webstation
+         platforms:
+           ps2:
+             emulator: pcsx2
+             label: PCSX2
+   ```
+3. Upload your own console's PS2 BIOS to the PS2 platform in RomM.
+4. Open a desktop session from RomM once and finish the PCSX2 setup wizard and controller mapping.
+
 ## Setup
 
 Requires Docker Compose 2.17 or newer.
@@ -115,6 +139,7 @@ Requires Docker Compose 2.17 or newer.
    | `PIHOLE_PASSWORD`       | yes      | Pi-hole web UI password                                                     |
    | `MEDIA_ROOT`            | no       | Media library root, default `/mnt/storage` (needs a `downloads/` subfolder) |
    | `ROMM_AUTH_SECRET_KEY`, `ROMM_DB_PASSWORD`, `ROMM_DB_ROOT_PASSWORD` | yes | RomM secrets (see RomM above) |
+   | `STREAMING_BROKER_SECRET` | yes | Shared by RomM and webstation |
 
 2. Start everything from the repo root:
 

@@ -1,5 +1,6 @@
 # Secrets
 .env
+.env.bak
 
 # Runtime state: app configs, databases, certificates
 media-stack/

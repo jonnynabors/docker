@@ -57,7 +57,13 @@
 
 	@romm host romm.rackcellar.com
 	handle @romm {
-		reverse_proxy romm:8080
+		redir /streaming /streaming/
+		handle /streaming/* {
+			reverse_proxy webstation:3000
+		}
+		handle {
+			reverse_proxy romm:8080
+		}
 	}
 
 	handle {
